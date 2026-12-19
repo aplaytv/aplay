@@ -668,6 +668,18 @@ if (typeof document !== "undefined") {
     });
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    /* When a new shell takes over, reload once so nobody stays trapped
+       on the old version (e.g. a menu button hidden inside the rail). */
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (reloading) return;
+      try {
+        if (sessionStorage.getItem("aplay-sw-reloaded")) return;
+        sessionStorage.setItem("aplay-sw-reloaded", "1");
+      } catch (e) {}
+      reloading = true;
+      location.reload();
+    });
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 }

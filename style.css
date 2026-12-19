@@ -34,8 +34,10 @@ button { cursor: pointer; }
 }
 .brand { display: flex; align-items: center; gap: 12px; padding: 2px 6px; }
 .menu-btn {
-  flex: 0 0 auto; background: var(--surface); border: 1px solid var(--border);
-  border-radius: 4px; color: var(--text); padding: 10px 11px; line-height: 0;
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 4px; color: var(--text); padding: 10px 12px; line-height: 1;
+  font-size: 15px; font-weight: 600; white-space: nowrap;
 }
 .layout.rail-hidden .rail { display: none; }
 .menu-btn:hover { border-color: var(--muted); }
