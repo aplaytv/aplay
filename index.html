@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A Play — লাইভ টিভি</title>
-<meta name="description" content="A Play ওয়েব সংস্করণ: ব্রাউজারেই লাইভ টিভি চ্যানেল দেখুন।">
+<title>A Play — Live TV</title>
+<meta name="description" content="A Play web version: watch live TV channels in your browser.">
 <meta name="theme-color" content="#17181c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
@@ -18,20 +18,20 @@
       <img src="icons/icon-192.png" alt="" width="40" height="40">
       <div>
         <div class="brand-name">A Play</div>
-        <div class="brand-sub">লাইভ টিভি</div>
+        <div class="brand-sub">Live TV</div>
       </div>
     </div>
-    <nav id="categories" aria-label="ক্যাটাগরি"></nav>
+    <nav id="categories" aria-label="Categories"></nav>
     <div class="rail-foot">
-      <a id="apkBtn" class="apk-btn" href="#" download>Android অ্যাপ ডাউনলোড</a>
-      <a id="telegramBtn" class="tg-btn" href="#" target="_blank" rel="noopener" hidden>Telegram চ্যানেল</a>
-      <p id="apkNote" class="apk-note" hidden>Android অ্যাপ শীঘ্রই আসছে।</p>
+      <a id="apkBtn" class="apk-btn" href="#" download>Download Android app</a>
+      <a id="telegramBtn" class="tg-btn" href="#" target="_blank" rel="noopener" hidden>Telegram channel</a>
+      <p id="apkNote" class="apk-note" hidden>Android app coming soon.</p>
       <div class="install-guide">
-        <p class="install-guide-title">অ্যাপ বসানোর নিয়ম</p>
+        <p class="install-guide-title">How to install</p>
         <ol>
-          <li>উপরের বাটনে চাপ দিয়ে অ্যাপটি নামান, তারপর নামানো ফাইলটিতে চাপ দিন।</li>
-          <li>অনুমতি চাইলে ব্রাউজারকে একবার অনুমতি দিন (Install unknown apps)।</li>
-          <li>Google সতর্কবার্তা দেখালে ভয় পাবেন না — <b>More details</b> চাপুন, তারপর <b>Install anyway</b> চাপলেই ইনস্টল হবে।</li>
+          <li>Tap the button above to download the app, then tap the downloaded file.</li>
+          <li>If asked, allow your browser once (Install unknown apps).</li>
+          <li>If Google shows a warning, do not worry — tap <b>More details</b>, then tap <b>Install anyway</b> to install.</li>
         </ol>
       </div>
     </div>
@@ -40,7 +40,7 @@
   <main class="main">
     <header class="topbar">
       <div class="search-wrap">
-        <input id="search" type="search" placeholder="চ্যানেল খুঁজুন…" autocomplete="off" aria-label="চ্যানেল খুঁজুন">
+        <input id="search" type="search" placeholder="Search channels…" autocomplete="off" aria-label="Search channels">
       </div>
       <div id="countLabel" class="count-label"></div>
     </header>
@@ -49,32 +49,32 @@
       <div class="stage" id="stage">
         <video id="video" playsinline controls></video>
         <div class="stage-empty" id="stageEmpty">
-          <p>নিচ থেকে একটি চ্যানেল বেছে নিন</p>
+          <p>Choose a channel below</p>
         </div>
         <div class="stage-error" id="stageError" hidden>
-          <p class="err-title">চ্যানেলটি চলছে না</p>
-          <p class="err-text" id="errText">লিংকটি এখন কাজ করছে না, অথবা ব্রাউজারে চালানোর অনুমতি নেই।</p>
+          <p class="err-title">This channel is not playing</p>
+          <p class="err-text" id="errText">This link is not working right now, or the browser is not allowed to play it.</p>
           <div class="err-actions">
-            <button id="retryBtn" type="button">আবার চেষ্টা</button>
-            <button id="nextBtn" type="button">পরের চ্যানেল</button>
+            <button id="retryBtn" type="button">Try again</button>
+            <button id="nextBtn" type="button">Next channel</button>
           </div>
         </div>
       </div>
       <div class="player-bar">
         <div class="now">
-          <span id="nowName">কোনো চ্যানেল চলছে না</span>
+          <span id="nowName">No channel playing</span>
           <span id="nowCat" class="now-cat"></span>
         </div>
         <div class="controls">
-          <button id="prevBtn" type="button" title="আগের চ্যানেল">আগের</button>
-          <button id="playBtn" type="button" title="চালান / থামান (Space)">চালান</button>
-          <button id="nextBtn2" type="button" title="পরের চ্যানেল">পরের</button>
-          <button id="favBtn" type="button" title="পছন্দের তালিকায় রাখুন">☆ পছন্দ</button>
+          <button id="prevBtn" type="button" title="Previous channel">Previous</button>
+          <button id="playBtn" type="button" title="Play / Pause (Space)">Play</button>
+          <button id="nextBtn2" type="button" title="Next channel">Next</button>
+          <button id="favBtn" type="button" title="Add to favourites">☆ Favourite</button>
           <label class="audio-wrap" id="audioWrap" hidden>
-            শব্দের ভাষা
-            <select id="audioSelect" aria-label="শব্দের ভাষা"></select>
+            Audio language
+            <select id="audioSelect" aria-label="Audio language"></select>
           </label>
-          <button id="fsBtn" type="button" title="বড় পর্দা (F)">বড় পর্দা</button>
+          <button id="fsBtn" type="button" title="Full screen (F)">Full screen</button>
         </div>
       </div>
     </section>
@@ -83,11 +83,11 @@
       <h1 id="gridTitle">Bangla</h1>
       <div id="grid" class="grid" role="list"></div>
       <p id="emptyMsg" class="empty-msg" hidden></p>
-      <button id="moreBtn" type="button" class="more-btn" hidden>আরও চ্যানেল দেখান</button>
+      <button id="moreBtn" type="button" class="more-btn" hidden>Show more channels</button>
     </section>
 
     <footer class="foot">
-      <p>কিছু চ্যানেল ব্রাউজারে নাও চলতে পারে — লিংকের অনুমতি (CORS) বা http লিংকের কারণে। সেগুলো Android অ্যাপে চলবে।</p>
+      <p>Some channels may not play in the browser because of link permissions (CORS) or http links. Those work in the Android app.</p>
     </footer>
   </main>
 </div>

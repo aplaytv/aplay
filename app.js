@@ -55,7 +55,7 @@ function isBanglaTrack(track) {
   const lang = ((track && (track.lang || track.language)) || "").toLowerCase();
   const name = ((track && track.name) || "").toLowerCase();
   return lang.startsWith("bn") || lang.startsWith("ben") ||
-    name.includes("bangla") || name.includes("bengali") || name.includes("বাংলা");
+    name.includes("bangla") || name.includes("bengali");
 }
 
 /* Channel data is stored encoded (channels.dat) so stream URLs are not
@@ -136,7 +136,7 @@ if (typeof document !== "undefined") {
       b.addEventListener("click", () => { category = cat; shownCount = PAGE_SIZE; renderAll(); });
       nav.appendChild(b);
     }
-    $("countLabel").textContent = channels.length ? channels.length + "টি চ্যানেল" : "";
+    $("countLabel").textContent = channels.length ? channels.length.toLocaleString("en-US") + " channels" : "";
   }
 
   function tileFor(ch) {
@@ -151,7 +151,7 @@ if (typeof document !== "undefined") {
     const isFav = favourites.has(channelKey(ch));
     star.className = "star" + (isFav ? " on" : "");
     star.textContent = isFav ? "★" : "☆";
-    star.title = "পছন্দের তালিকা";
+    star.title = "Favourites";
     star.addEventListener("click", ev => {
       ev.stopPropagation();
       favourites = toggleFavourite(favourites, channelKey(ch));
@@ -185,7 +185,7 @@ if (typeof document !== "undefined") {
   function renderGrid() {
     visible = filterChannels(channels, category, searchBox.value, favourites, recent);
     $("gridTitle").textContent = searchBox.value.trim()
-      ? "খোঁজার ফলাফল" : category;
+      ? "Search results" : category;
     grid.innerHTML = "";
     const frag = document.createDocumentFragment();
     for (const ch of visible.slice(0, shownCount)) frag.appendChild(tileFor(ch));
@@ -194,8 +194,8 @@ if (typeof document !== "undefined") {
     if (!visible.length) {
       empty.hidden = false;
       empty.textContent = category === "Favourites"
-        ? "এখনো কোনো পছন্দের চ্যানেল নেই। চ্যানেলের পাশের ☆ তারায় চাপ দিলে এখানে জমা হবে।"
-        : "কোনো চ্যানেল পাওয়া যায়নি।";
+        ? "No favourite channels yet. Tap the ☆ star next to a channel and it will be saved here."
+        : "No channels found.";
     } else empty.hidden = true;
     $("moreBtn").hidden = visible.length <= shownCount;
   }
@@ -215,8 +215,8 @@ if (typeof document !== "undefined") {
     const urls = orderedUrls(current, location.protocol === "https:");
     if (urlIndex >= urls.length) {
       setError(true, location.protocol === "https:" && urls.every(u => u.startsWith("http://"))
-        ? "এই চ্যানেলের লিংক http, তাই https ওয়েবসাইটে ব্রাউজার চালাতে দেয় না। Android অ্যাপে চলবে।"
-        : "লিংকটি এখন কাজ করছে না, অথবা ব্রাউজারে চালানোর অনুমতি নেই (CORS)। Android অ্যাপে চলতে পারে।");
+        ? "This channel uses an http link, so the browser cannot play it on this https website. It works in the Android app."
+        : "This link is not working right now, or the browser is not allowed to play it (CORS). It may work in the Android app.");
       return;
     }
     setError(false);
@@ -244,7 +244,7 @@ if (typeof document !== "undefined") {
       video.src = url;               /* Safari native HLS */
       video.play().catch(() => {});
     } else {
-      setError(true, "ভিডিও চালানোর অংশটি লোড হয়নি। ইন্টারনেট সংযোগ দেখে পেজটি আবার লোড করুন।");
+      setError(true, "The video player failed to load. Check your internet connection and reload the page.");
     }
   }
 
@@ -255,7 +255,7 @@ if (typeof document !== "undefined") {
     hls.audioTracks.forEach((t, i) => {
       const opt = document.createElement("option");
       opt.value = i;
-      opt.textContent = isBanglaTrack(t) ? "বাংলা" : (t.name || t.lang || ("ভাষা " + (i + 1)));
+      opt.textContent = isBanglaTrack(t) ? "Bangla" : (t.name || t.lang || ("Language " + (i + 1)));
       sel.appendChild(opt);
     });
     if (!userPickedAudio) {
@@ -293,7 +293,7 @@ if (typeof document !== "undefined") {
 
   function updateFavButton() {
     const on = current && favourites.has(channelKey(current));
-    $("favBtn").textContent = on ? "★ পছন্দ" : "☆ পছন্দ";
+    $("favBtn").textContent = on ? "★ Favourite" : "☆ Favourite";
   }
 
   $("prevBtn").addEventListener("click", () => step(-1));
@@ -319,8 +319,8 @@ if (typeof document !== "undefined") {
     if (document.fullscreenElement) document.exitFullscreen();
     else if (stage.requestFullscreen) stage.requestFullscreen();
   }
-  video.addEventListener("play", () => { $("playBtn").textContent = "থামান"; });
-  video.addEventListener("pause", () => { $("playBtn").textContent = "চালান"; });
+  video.addEventListener("play", () => { $("playBtn").textContent = "Pause"; });
+  video.addEventListener("pause", () => { $("playBtn").textContent = "Play"; });
   video.addEventListener("error", () => {
     if (current && !window.Hls) { urlIndex++; tryUrl(); }
   });
@@ -355,7 +355,7 @@ if (typeof document !== "undefined") {
     .catch(() => {
       $("emptyMsg").hidden = false;
       $("emptyMsg").textContent =
-        "চ্যানেলের তালিকা লোড হয়নি। ফাইল থেকে খুললে ব্রাউজার অনেক সময় তালিকা পড়তে দেয় না — ওয়েবসাইটে (GitHub Pages) তুললে ঠিক চলবে।";
+        "The channel list failed to load. Opening from a file can block the list — it works on the website (GitHub Pages).";
     });
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
