@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Play — লাইভ টিভি</title>
+<meta name="description" content="A Play ওয়েব সংস্করণ: ব্রাউজারেই লাইভ টিভি চ্যানেল দেখুন।">
+<meta name="theme-color" content="#17181c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="rail">
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="" width="40" height="40">
+      <div>
+        <div class="brand-name">A Play</div>
+        <div class="brand-sub">লাইভ টিভি</div>
+      </div>
+    </div>
+    <nav id="categories" aria-label="ক্যাটাগরি"></nav>
+    <div class="rail-foot">
+      <a id="apkBtn" class="apk-btn" href="#" download>Android অ্যাপ ডাউনলোড</a>
+      <a id="telegramBtn" class="tg-btn" href="#" target="_blank" rel="noopener" hidden>Telegram চ্যানেল</a>
+      <p id="apkNote" class="apk-note" hidden>Android অ্যাপ শীঘ্রই আসছে।</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="চ্যানেল খুঁজুন…" autocomplete="off" aria-label="চ্যানেল খুঁজুন">
+      </div>
+      <div id="countLabel" class="count-label"></div>
+    </header>
+
+    <section class="player-wrap" id="playerWrap">
+      <div class="stage" id="stage">
+        <video id="video" playsinline controls></video>
+        <div class="stage-empty" id="stageEmpty">
+          <p>নিচ থেকে একটি চ্যানেল বেছে নিন</p>
+        </div>
+        <div class="stage-error" id="stageError" hidden>
+          <p class="err-title">চ্যানেলটি চলছে না</p>
+          <p class="err-text" id="errText">লিংকটি এখন কাজ করছে না, অথবা ব্রাউজারে চালানোর অনুমতি নেই।</p>
+          <div class="err-actions">
+            <button id="retryBtn" type="button">আবার চেষ্টা</button>
+            <button id="nextBtn" type="button">পরের চ্যানেল</button>
+          </div>
+        </div>
+      </div>
+      <div class="player-bar">
+        <div class="now">
+          <span id="nowName">কোনো চ্যানেল চলছে না</span>
+          <span id="nowCat" class="now-cat"></span>
+        </div>
+        <div class="controls">
+          <button id="prevBtn" type="button" title="আগের চ্যানেল">আগের</button>
+          <button id="playBtn" type="button" title="চালান / থামান (Space)">চালান</button>
+          <button id="nextBtn2" type="button" title="পরের চ্যানেল">পরের</button>
+          <button id="favBtn" type="button" title="পছন্দের তালিকায় রাখুন">☆ পছন্দ</button>
+          <label class="audio-wrap" id="audioWrap" hidden>
+            শব্দের ভাষা
+            <select id="audioSelect" aria-label="শব্দের ভাষা"></select>
+          </label>
+          <button id="fsBtn" type="button" title="বড় পর্দা (F)">বড় পর্দা</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-section">
+      <h1 id="gridTitle">Bangla</h1>
+      <div id="grid" class="grid" role="list"></div>
+      <p id="emptyMsg" class="empty-msg" hidden></p>
+      <button id="moreBtn" type="button" class="more-btn" hidden>আরও চ্যানেল দেখান</button>
+    </section>
+
+    <footer class="foot">
+      <p>কিছু চ্যানেল ব্রাউজারে নাও চলতে পারে — লিংকের অনুমতি (CORS) বা http লিংকের কারণে। সেগুলো Android অ্যাপে চলবে।</p>
+    </footer>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
