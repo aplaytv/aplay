@@ -1,19 +1,20 @@
 :root {
-  --bg: #17181c;
-  --surface: #212228;
-  --surface-2: #292b33;
-  --text: #f2f1ec;
-  --muted: #a7a49b;
-  --border: #34363f;
-  --accent: #f0a832;
+  --bg: #121212;
+  --surface: #1c1c1c;
+  --surface-2: #282828;
+  --text: #eeeeee;
+  --muted: #9e9e9e;
+  --border: #333333;
+  --accent: #e8a33d;
   --accent-text: #1c1607;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; padding: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: "Segoe UI", "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
   font-size: 16px;
 }
 button, input, select { font: inherit; }
@@ -32,30 +33,35 @@ button { cursor: pointer; }
   position: sticky; top: 0; height: 100vh; overflow-y: auto;
 }
 .brand { display: flex; align-items: center; gap: 12px; padding: 2px 6px; }
-.brand img { border-radius: 9px; }
+.menu-btn {
+  margin-left: auto; background: none; border: 1px solid var(--border);
+  border-radius: 4px; color: var(--text); padding: 7px 9px; line-height: 0;
+}
+.menu-btn:hover { border-color: var(--muted); }
+.tile .star svg, #favBtn svg { vertical-align: -3px; }
+.brand img { border-radius: 4px; }
 .brand-name { font-size: 22px; font-weight: 700; line-height: 1.1; }
-.brand-sub { color: var(--muted); font-size: 13px; }
 #categories { display: flex; flex-direction: column; gap: 2px; }
 .cat-btn {
   display: flex; justify-content: space-between; align-items: center;
   width: 100%; text-align: left;
-  background: none; border: 0; border-radius: 8px;
+  background: none; border: 0; border-radius: 4px;
   color: var(--text); padding: 10px 12px; font-size: 16px;
 }
 .cat-btn:hover { background: var(--surface-2); }
-.cat-btn.active { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
+.cat-btn.active { background: var(--surface-2); border-left: 2px solid var(--text); font-weight: 600; }
 .cat-count { color: var(--muted); font-size: 13px; }
 .rail-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
 .apk-btn {
   display: block; text-align: center; text-decoration: none;
-  background: var(--accent); color: var(--accent-text);
-  font-weight: 700; padding: 13px 10px; border-radius: 9px;
+  background: var(--text); color: #121212;
+  font-weight: 600; padding: 13px 10px; border-radius: 4px;
 }
-.apk-btn:hover { filter: brightness(1.06); }
+.apk-btn:hover { background: #ffffff; }
 .tg-btn {
   display: block; text-align: center; text-decoration: none;
   border: 1px solid var(--border); color: var(--text);
-  padding: 11px 10px; border-radius: 9px;
+  padding: 11px 10px; border-radius: 4px;
 }
 .apk-note { color: var(--muted); font-size: 13px; margin: 0; text-align: center; }
 .install-guide { border-top: 1px solid var(--border); padding-top: 10px; }
@@ -71,7 +77,7 @@ button { cursor: pointer; }
 #search {
   width: 100%; padding: 12px 14px; font-size: 16px;
   background: var(--surface); color: var(--text);
-  border: 1px solid var(--border); border-radius: 9px;
+  border: 1px solid var(--border); border-radius: 4px;
 }
 #search::placeholder { color: var(--muted); }
 .count-label { color: var(--muted); font-size: 14px; white-space: nowrap; }
@@ -79,14 +85,14 @@ button { cursor: pointer; }
 /* Player */
 .player-wrap { margin-bottom: 22px; }
 .stage {
-  position: relative; background: #000; border-radius: 12px; overflow: hidden;
+  position: relative; background: #000; border-radius: 4px; overflow: hidden;
   aspect-ratio: 16 / 9; max-height: 62vh; margin: 0 auto; width: 100%;
 }
 .stage video { width: 100%; height: 100%; display: block; background: #000; }
 .stage-empty, .stage-error {
   position: absolute; inset: 0; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 8px;
-  background: #101114; color: var(--muted); text-align: center; padding: 20px;
+  background: #161616; color: var(--muted); text-align: center; padding: 20px;
 }
 .stage-error { color: var(--text); }
 .err-title { font-size: 20px; font-weight: 700; margin: 0; }
@@ -94,9 +100,9 @@ button { cursor: pointer; }
 .err-actions { display: flex; gap: 10px; margin-top: 8px; }
 .err-actions button, .controls button, .more-btn {
   background: var(--surface-2); color: var(--text);
-  border: 1px solid var(--border); border-radius: 8px; padding: 9px 16px;
+  border: 1px solid var(--border); border-radius: 4px; padding: 9px 16px;
 }
-.err-actions button:hover, .controls button:hover, .more-btn:hover { border-color: var(--accent); }
+.err-actions button:hover, .controls button:hover, .more-btn:hover { border-color: var(--muted); }
 .player-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
   justify-content: space-between; padding: 12px 2px 0;
@@ -107,7 +113,7 @@ button { cursor: pointer; }
 .audio-wrap { color: var(--muted); font-size: 14px; display: flex; gap: 8px; align-items: center; }
 .audio-wrap select {
   background: var(--surface); color: var(--text);
-  border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+  border: 1px solid var(--border); border-radius: 4px; padding: 8px;
 }
 
 /* Grid */
@@ -117,16 +123,16 @@ button { cursor: pointer; }
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
 .tile {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
   padding: 14px 10px 11px; text-align: center; color: var(--text);
   display: flex; flex-direction: column; align-items: center; gap: 9px;
   position: relative; min-height: 118px;
 }
-.tile:hover { border-color: var(--accent); }
-.tile.playing { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tile:hover { border-color: var(--muted); }
+.tile.playing { border-color: var(--text); }
 .tile .logo-box {
   width: 76px; height: 52px; display: flex; align-items: center; justify-content: center;
-  background: var(--surface-2); border-radius: 8px; overflow: hidden;
+  background: var(--surface-2); border-radius: 4px; overflow: hidden;
   font-size: 24px; font-weight: 700; color: var(--muted);
 }
 .tile .logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
@@ -138,7 +144,7 @@ button { cursor: pointer; }
   position: absolute; top: 6px; right: 8px; font-size: 17px; line-height: 1;
   color: var(--muted); background: none; border: 0; padding: 4px;
 }
-.tile .star.on { color: var(--accent); }
+.tile .star.on { color: var(--text); }
 .empty-msg { color: var(--muted); padding: 26px 0; text-align: center; }
 .more-btn { display: block; margin: 18px auto 0; padding: 11px 22px; }
 .foot { color: var(--muted); font-size: 13px; margin-top: 30px; border-top: 1px solid var(--border); padding-top: 14px; }
@@ -148,8 +154,7 @@ button { cursor: pointer; }
 html.tv body { font-size: 20px; }
 html.tv .rail { width: 300px; flex-basis: 300px; padding: 26px 20px; }
 html.tv .brand-name { font-size: 28px; }
-html.tv .brand-sub { font-size: 16px; }
-html.tv .cat-btn { font-size: 21px; padding: 15px 16px; border-radius: 10px; }
+html.tv .cat-btn { font-size: 21px; padding: 15px 16px; border-radius: 4px; }
 html.tv .cat-count { font-size: 16px; }
 html.tv .main { max-width: none; padding: 26px 40px 40px; }
 html.tv #search { font-size: 20px; padding: 16px 18px; }
@@ -158,11 +163,11 @@ html.tv .stage { max-height: 56vh; }
 html.tv .now { font-size: 24px; }
 html.tv .now-cat { font-size: 17px; }
 html.tv .controls button, html.tv .err-actions button, html.tv .more-btn {
-  font-size: 19px; padding: 13px 22px; border-radius: 10px;
+  font-size: 19px; padding: 13px 22px; border-radius: 4px;
 }
 html.tv .grid-section h1 { font-size: 28px; }
 html.tv .grid { grid-template-columns: repeat(5, 1fr); gap: 16px; }
-html.tv .tile { min-height: 156px; padding: 18px 12px 14px; border-radius: 13px; }
+html.tv .tile { min-height: 156px; padding: 18px 12px 14px; border-radius: 4px; }
 html.tv .tile .logo-box { width: 104px; height: 70px; font-size: 32px; }
 html.tv .tile .tile-name { font-size: 18px; }
 html.tv .tile .star { font-size: 22px; }
@@ -184,11 +189,10 @@ html.tv .err-actions button:focus, html.tv .more-btn:focus,
 html.tv .apk-btn:focus, html.tv .tg-btn:focus {
   background: var(--surface-2);
   border-color: var(--accent);
-  transform: scale(1.045);
   position: relative; z-index: 2;
 }
-html.tv .cat-btn:focus { box-shadow: inset 5px 0 0 var(--accent); }
-html.tv .apk-btn:focus { background: var(--accent); }
+html.tv .cat-btn:focus { border-left: 3px solid var(--accent); }
+html.tv .apk-btn:focus { background: #ffffff; }
 @media (max-width: 1100px) {
   html.tv .grid { grid-template-columns: repeat(4, 1fr); }
 }

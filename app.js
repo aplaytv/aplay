@@ -94,13 +94,37 @@ function pushRecent(recent, name, max) {
 
 /* ---------- TV / remote logic (pure, tested in Node) ---------- */
 /* Smart TVs that cannot install APKs (Samsung Tizen, LG webOS, etc.) use
-   this website with a remote. ?tv=1 forces TV mode, ?tv=0 forces normal. */
+   this website with a remote. The TV layout is the DIRECT default on
+   wide screens (TV or laptop, >=1024px) — nobody has to add ?tv=1.
+   Small/phone screens get the compact layout. ?tv=1 forces TV layout,
+   ?tv=0 forces normal. Mouse users can click everything in TV layout. */
+const TV_UA = /tizen|web0s|webos|smarttv|smart-tv|hbbtv|android ?tv|google ?tv|bravia|viera|netcast|roku|fire ?tv|crkey|philips|hisense|vidaa|tcl|xiaomi ?tv|mi ?tv|opera ?tv|sonybravia|lg ?tv|samsung/i;
 function isTvUserAgent(ua, search) {
   const q = search || "";
   if (/[?&]tv=1\b/.test(q)) return true;
   if (/[?&]tv=0\b/.test(q)) return false;
-  return /tizen|web0s|webos|smarttv|smart-tv|hbbtv|android tv|google ?tv|bravia|viera|netcast|roku|fire ?tv|crkey/i
-    .test(ua || "");
+  return TV_UA.test(ua || "");
+}
+/* Full layout decision. opts: {ua, search, width, touchPoints,
+   coarsePointer}. Wide screen = TV layout directly; TV user-agent =
+   TV layout at any size; otherwise compact. */
+function tvLayoutMode(opts) {
+  const o = opts || {};
+  const q = o.search || "";
+  if (/[?&]tv=1\b/.test(q)) return true;
+  if (/[?&]tv=0\b/.test(q)) return false;
+  if (TV_UA.test(o.ua || "")) return true;
+  if ((o.width || 0) >= 1024) return true;
+  return false;
+}
+/* First remote/arrow keypress on any device switches to TV layout
+   (unless the user forced normal with ?tv=0). */
+function shouldSwitchToTvOnKey(action, search, alreadyTv) {
+  if (alreadyTv) return false;
+  if (/[?&]tv=0\b/.test(search || "")) return false;
+  return action === "left" || action === "right" ||
+    action === "up" || action === "down" ||
+    action === "channel-up" || action === "channel-down";
 }
 
 /* Map keyboard / remote keys to actions. Covers standard keys plus
@@ -176,7 +200,16 @@ function choosePlaybackEngine(opts) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { CONFIG, CATEGORIES, filterChannels, categoryCounts,
     orderedUrls, isBanglaTrack, toggleFavourite, pushRecent, decodeData,
-    isTvUserAgent, keyAction, spatialNext, backAction, choosePlaybackEngine };
+    isTvUserAgent, tvLayoutMode, shouldSwitchToTvOnKey, keyAction,
+    spatialNext, backAction, choosePlaybackEngine, starSvg };
+}
+
+/* Monochrome star icon (no text glyphs / emoji). */
+function starSvg(filled) {
+  return "<svg viewBox='0 0 24 24' width='18' height='18' aria-hidden='true'>" +
+    "<path d='M12 3.6l2.5 5.2 5.7.7-4.2 4 1.1 5.6L12 16.4l-5.1 2.7L8 13.5 3.8 9.5l5.7-.7z' " +
+    (filled ? "fill='currentColor'" : "fill='none' stroke='currentColor' stroke-width='1.6'") +
+    "/></svg>";
 }
 
 /* ---------- browser app ---------- */
@@ -199,13 +232,33 @@ if (typeof document !== "undefined") {
   const saveFavourites = () => localStorage.setItem("aplay-favourites", JSON.stringify([...favourites]));
   const saveRecent = () => localStorage.setItem("aplay-recent", JSON.stringify(recent));
 
-  /* TV mode: bigger layout + remote focus. ?tv=1 forces it on. */
-  const isTv = isTvUserAgent(navigator.userAgent, location.search);
+  /* TV layout is direct on wide screens; remote keys also switch it on. */
+  let isTv = tvLayoutMode({
+    ua: navigator.userAgent, search: location.search,
+    width: window.innerWidth || 0,
+    touchPoints: navigator.maxTouchPoints || 0,
+    coarsePointer: !!(window.matchMedia &&
+      window.matchMedia("(pointer: coarse)").matches)
+  });
   if (isTv) document.documentElement.classList.add("tv");
+  function enableTvMode() {
+    if (isTv) return;
+    isTv = true;
+    document.documentElement.classList.add("tv");
+  }
+  /* Burger menu: shows/hides download, contact and install guide. */
+  const menuBtn = $("menuBtn"), railFoot = $("railFoot");
+  if (menuBtn && railFoot) {
+    menuBtn.addEventListener("click", () => {
+      const open = railFoot.hidden;
+      railFoot.hidden = !open;
+      menuBtn.setAttribute("aria-expanded", String(open));
+    });
+  }
   let engine = "none";       // "hlsjs" | "native" | "none"
 
   /* ---------- remote / D-pad focus ---------- */
-  const FOCUSABLE = ".cat-btn, #apkBtn, #telegramBtn, #search, " +
+  const FOCUSABLE = "#menuBtn, .cat-btn, #apkBtn, #telegramBtn, #search, " +
     ".controls button, .controls select, .err-actions button, .tile, #moreBtn";
   function focusables() {
     return [...document.querySelectorAll(FOCUSABLE)].filter(el =>
@@ -301,7 +354,7 @@ if (typeof document !== "undefined") {
     const isFav = favourites.has(channelKey(ch));
     star.className = "star" + (isFav ? " on" : "");
     star.tabIndex = -1;   /* mouse/touch only; remote uses Favourite button */
-    star.textContent = isFav ? "★" : "☆";
+    star.innerHTML = starSvg(isFav);
     star.title = "Favourites";
     star.addEventListener("click", ev => {
       ev.stopPropagation();
@@ -342,7 +395,7 @@ if (typeof document !== "undefined") {
     if (!visible.length) {
       empty.hidden = false;
       empty.textContent = category === "Favourites"
-        ? "No favourite channels yet. Tap the ☆ star next to a channel and it will be saved here."
+        ? "No favourite channels yet. Tap the star next to a channel and it will be saved here."
         : "No channels found.";
     } else empty.hidden = true;
     $("moreBtn").hidden = visible.length <= shownCount;
@@ -450,7 +503,7 @@ if (typeof document !== "undefined") {
 
   function updateFavButton() {
     const on = current && favourites.has(channelKey(current));
-    $("favBtn").textContent = on ? "★ Favourite" : "☆ Favourite";
+    $("favBtn").innerHTML = starSvg(on) + " Favourite";
   }
 
   $("prevBtn").addEventListener("click", () => step(-1));
@@ -500,6 +553,7 @@ if (typeof document !== "undefined") {
 
   document.addEventListener("keydown", ev => {
     const action = keyAction(ev.key, ev.keyCode || ev.which);
+    if (shouldSwitchToTvOnKey(action, location.search, isTv)) enableTvMode();
     const active = document.activeElement;
     const tag = (active || {}).tagName;
 

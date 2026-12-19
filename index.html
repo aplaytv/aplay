@@ -5,20 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A Play — Live TV</title>
 <meta name="description" content="A Play web version: watch live TV channels in your browser.">
-<meta name="theme-color" content="#17181c">
+<meta name="theme-color" content="#121212">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 <script>
-/* TV mode before first paint (app.js re-checks with the same rule).
-   ?tv=1 forces TV layout, ?tv=0 forces normal layout. */
+/* TV layout before first paint: direct on wide screens (>=1024px,
+   TV or laptop) and on TV browsers at any size. ?tv=1 forces TV
+   layout, ?tv=0 forces normal layout. app.js uses the same rule. */
 (function () {
   var q = location.search;
   var tv = /[?&]tv=1\b/.test(q) ||
     (!/[?&]tv=0\b/.test(q) &&
-     /tizen|web0s|webos|smarttv|smart-tv|hbbtv|android tv|google ?tv|bravia|viera|netcast|roku|fire ?tv|crkey/i
-       .test(navigator.userAgent));
+     ((window.innerWidth || 0) >= 1024 ||
+      /tizen|web0s|webos|smarttv|smart-tv|hbbtv|android ?tv|google ?tv|bravia|viera|netcast|roku|fire ?tv|crkey|philips|hisense|vidaa|tcl|xiaomi ?tv|mi ?tv|opera ?tv|samsung|lg ?tv/i
+        .test(navigator.userAgent)));
   if (tv) document.documentElement.className += " tv";
 })();
 </script>
@@ -28,13 +30,12 @@
   <aside class="rail">
     <div class="brand">
       <img src="icons/icon-192.png" alt="" width="40" height="40">
-      <div>
-        <div class="brand-name">A Play</div>
-        <div class="brand-sub">Live TV</div>
-      </div>
+      <div class="brand-name">A Play</div>
+      <button id="menuBtn" class="menu-btn" type="button" aria-label="Menu"
+        aria-expanded="true" title="Menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button>
     </div>
     <nav id="categories" aria-label="Categories"></nav>
-    <div class="rail-foot">
+    <div class="rail-foot" id="railFoot">
       <a id="apkBtn" class="apk-btn" href="#" download>Download Android app</a>
       <a id="telegramBtn" class="tg-btn" href="#" target="_blank" rel="noopener" hidden>Contact (Telegram)</a>
       <p id="apkNote" class="apk-note" hidden>Android app coming soon.</p>
@@ -81,7 +82,7 @@
           <button id="prevBtn" type="button" title="Previous channel">Previous</button>
           <button id="playBtn" type="button" title="Play / Pause (Space)">Play</button>
           <button id="nextBtn2" type="button" title="Next channel">Next</button>
-          <button id="favBtn" type="button" title="Add to favourites">☆ Favourite</button>
+          <button id="favBtn" type="button" title="Add to favourites">Favourite</button>
           <label class="audio-wrap" id="audioWrap" hidden>
             Audio language
             <select id="audioSelect" aria-label="Audio language"></select>

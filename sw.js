@@ -1,5 +1,5 @@
 /* A Play service worker: caches the app shell only, never video streams. */
-const CACHE = "aplay-shell-v3";
+const CACHE = "aplay-shell-v4";
 const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.json",
   "icons/icon-192.png", "icons/icon-512.png"];
 
