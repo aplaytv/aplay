@@ -58,6 +58,11 @@ button { cursor: pointer; }
   padding: 11px 10px; border-radius: 9px;
 }
 .apk-note { color: var(--muted); font-size: 13px; margin: 0; text-align: center; }
+.install-guide { border-top: 1px solid var(--border); padding-top: 10px; }
+.install-guide-title { color: var(--text); font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.install-guide ol { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 0; padding-left: 18px; }
+.install-guide li { margin-bottom: 4px; }
+.install-guide b { color: var(--text); }
 
 /* Main */
 .main { flex: 1; min-width: 0; padding: 18px 26px 30px; max-width: 1240px; margin: 0 auto; width: 100%; }
