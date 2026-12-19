@@ -51,6 +51,12 @@ function orderedUrls(ch, pageIsHttps) {
     .concat(urls.filter(u => !u.startsWith("https://")));
 }
 
+/* http-only channels cannot play on the https website (mixed content);
+   they still work in the Android app. */
+function isAppOnly(ch, pageIsHttps) {
+  return !!pageIsHttps && !(ch.urls || []).some(u => u.startsWith("https://"));
+}
+
 function isBanglaTrack(track) {
   const lang = ((track && (track.lang || track.language)) || "").toLowerCase();
   const name = ((track && track.name) || "").toLowerCase();
@@ -199,7 +205,7 @@ function choosePlaybackEngine(opts) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { CONFIG, CATEGORIES, filterChannels, categoryCounts,
-    orderedUrls, isBanglaTrack, toggleFavourite, pushRecent, decodeData,
+    orderedUrls, isAppOnly, isBanglaTrack, toggleFavourite, pushRecent, decodeData,
     isTvUserAgent, tvLayoutMode, shouldSwitchToTvOnKey, keyAction,
     spatialNext, backAction, choosePlaybackEngine, starSvg };
 }
@@ -246,14 +252,24 @@ if (typeof document !== "undefined") {
     isTv = true;
     document.documentElement.classList.add("tv");
   }
-  /* Burger menu: shows/hides download, contact and install guide. */
-  const menuBtn = $("menuBtn"), railFoot = $("railFoot");
-  if (menuBtn && railFoot) {
-    menuBtn.addEventListener("click", () => {
-      const open = railFoot.hidden;
-      railFoot.hidden = !open;
-      menuBtn.setAttribute("aria-expanded", String(open));
-    });
+  /* Burger button: shows/hides the category rail (Favourites, Bangla,
+     News, ... plus download/contact/install at its bottom). The button
+     lives in the top bar so it stays reachable while the rail is hidden.
+     State is remembered. */
+  const menuBtn = $("menuBtn"), rail = document.querySelector(".rail");
+  function setRailHidden(hidden, moveFocus) {
+    if (!rail || !menuBtn) return;
+    rail.hidden = hidden;
+    document.querySelector(".layout").classList.toggle("rail-hidden", hidden);
+    menuBtn.setAttribute("aria-expanded", String(!hidden));
+    try { localStorage.setItem("aplay-rail-hidden", hidden ? "1" : "0"); } catch (e) {}
+    if (hidden && moveFocus) focusEl(menuBtn);
+  }
+  if (menuBtn && rail) {
+    let startHidden = false;
+    try { startHidden = localStorage.getItem("aplay-rail-hidden") === "1"; } catch (e) {}
+    setRailHidden(startHidden, false);
+    menuBtn.addEventListener("click", () => setRailHidden(!rail.hidden, true));
   }
   let engine = "none";       // "hlsjs" | "native" | "none"
 
@@ -301,8 +317,10 @@ if (typeof document !== "undefined") {
       focusEl(document.querySelector(".cat-btn.active"));
   }
   function focusRail() {
+    if (rail && rail.hidden) return focusEl(menuBtn);
     return focusEl(document.querySelector(".cat-btn.active")) ||
-      focusEl(document.querySelector(".cat-btn"));
+      focusEl(document.querySelector(".cat-btn")) ||
+      focusEl(menuBtn);
   }
   /* After re-rendering (category change, play, search) the focused node is
      replaced; put focus back somewhere sensible so the remote never dies. */
@@ -365,12 +383,20 @@ if (typeof document !== "undefined") {
 
     const box = document.createElement("div");
     box.className = "logo-box";
-    box.textContent = ch.name.trim().charAt(0).toUpperCase();
+    const letter = document.createElement("span");
+    letter.className = "logo-letter";
+    letter.textContent = ch.name.trim().charAt(0).toUpperCase();
+    box.appendChild(letter);
     if (ch.logo) {
+      /* The img must be IN the document for loading="lazy" to ever
+         fetch it; appending only on load meant no logo ever loaded. */
       const img = document.createElement("img");
-      img.loading = "lazy"; img.alt = ""; img.src = ch.logo;
-      img.addEventListener("load", () => { box.textContent = ""; box.appendChild(img); });
+      img.loading = "lazy"; img.decoding = "async"; img.alt = "";
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("load", () => { letter.hidden = true; });
       img.addEventListener("error", () => img.remove());
+      img.src = ch.logo;
+      box.appendChild(img);
     }
     tile.appendChild(box);
 
@@ -378,6 +404,13 @@ if (typeof document !== "undefined") {
     name.className = "tile-name";
     name.textContent = ch.name;
     tile.appendChild(name);
+
+    if (isAppOnly(ch, location.protocol === "https:")) {
+      const note = document.createElement("div");
+      note.className = "tile-note";
+      note.textContent = "App only";
+      tile.appendChild(note);
+    }
 
     tile.addEventListener("click", () => play(ch, visible));
     return tile;
@@ -416,6 +449,11 @@ if (typeof document !== "undefined") {
   function destroyHls() { if (hls) { hls.destroy(); hls = null; } }
 
   function tryUrl() {
+    if (isAppOnly(current, location.protocol === "https:")) {
+      destroyHls();
+      setError(true, "This channel only has an http link, so the browser cannot play it on this https website. It plays in the Android app.");
+      return;
+    }
     const urls = orderedUrls(current, location.protocol === "https:");
     if (urlIndex >= urls.length) {
       setError(true, location.protocol === "https:" && urls.every(u => u.startsWith("http://"))
