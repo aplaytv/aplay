@@ -13,7 +13,7 @@ const CONFIG = {
 
 const CATEGORIES = ["Favourites", "Bangla", "News", "Sports", "Cinema", "Hindi",
   "Cartoon", "Informative", "Islamic", "Music", "Others", "Recent", "All Channels"];
-const PAGE_SIZE = 300;
+const PAGE_SIZE = 120;
 
 /* ---------- pure logic (also tested in Node) ---------- */
 function channelKey(ch) { return ch.name; }
@@ -55,6 +55,22 @@ function orderedUrls(ch, pageIsHttps) {
    they still work in the Android app. */
 function isAppOnly(ch, pageIsHttps) {
   return !!pageIsHttps && !(ch.urls || []).some(u => u.startsWith("https://"));
+}
+
+/* Logo files in the channel list are full-size (often 100 KB+ each);
+   a grid of them loads slowly and tiles sit blank showing only the
+   fallback letter. Ask for a small version instead: Imgur serves a
+   320px thumbnail when "m" is added before the extension, other hosts
+   go through the wsrv.nl image resizer (160px WebP, a few KB).
+   If the small version fails, the tile retries the original URL. */
+function logoUrl(logo) {
+  if (!logo) return "";
+  const imgur = logo.match(/^(https:\/\/i\.imgur\.com\/[A-Za-z0-9]+)(\.(?:png|jpe?g|gif|webp))$/i);
+  if (imgur) return imgur[1] + "m" + imgur[2];
+  if (logo.startsWith("https://"))
+    return "https://wsrv.nl/?url=" + encodeURIComponent(logo) +
+      "&w=176&h=120&fit=inside&output=webp";
+  return logo;
 }
 
 function isBanglaTrack(track) {
@@ -205,7 +221,7 @@ function choosePlaybackEngine(opts) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { CONFIG, CATEGORIES, filterChannels, categoryCounts,
-    orderedUrls, isAppOnly, isBanglaTrack, toggleFavourite, pushRecent, decodeData,
+    orderedUrls, isAppOnly, isBanglaTrack, logoUrl, toggleFavourite, pushRecent, decodeData,
     isTvUserAgent, tvLayoutMode, shouldSwitchToTvOnKey, keyAction,
     spatialNext, backAction, choosePlaybackEngine, starSvg };
 }
@@ -360,7 +376,7 @@ if (typeof document !== "undefined") {
     $("countLabel").textContent = channels.length ? channels.length.toLocaleString("en-US") + " channels" : "";
   }
 
-  function tileFor(ch) {
+  function tileFor(ch, index) {
     const tile = document.createElement("div");
     tile.className = "tile" + (current && channelKey(current) === channelKey(ch) ? " playing" : "");
     tile.tabIndex = 0;
@@ -391,11 +407,18 @@ if (typeof document !== "undefined") {
       /* The img must be IN the document for loading="lazy" to ever
          fetch it; appending only on load meant no logo ever loaded. */
       const img = document.createElement("img");
-      img.loading = "lazy"; img.decoding = "async"; img.alt = "";
+      /* First screenful loads at once; the rest as they scroll near. */
+      img.loading = index < 24 ? "eager" : "lazy";
+      img.decoding = "async"; img.alt = "";
       img.referrerPolicy = "no-referrer";
       img.addEventListener("load", () => { letter.hidden = true; });
-      img.addEventListener("error", () => img.remove());
-      img.src = ch.logo;
+      img.addEventListener("error", () => {
+        /* Small version failed: retry the original once, then letter. */
+        if (img.dataset.retried) { img.remove(); return; }
+        img.dataset.retried = "1";
+        img.src = ch.logo;
+      });
+      img.src = logoUrl(ch.logo);
       box.appendChild(img);
     }
     tile.appendChild(box);
@@ -422,7 +445,7 @@ if (typeof document !== "undefined") {
       ? "Search results" : category;
     grid.innerHTML = "";
     const frag = document.createDocumentFragment();
-    for (const ch of visible.slice(0, shownCount)) frag.appendChild(tileFor(ch));
+    visible.slice(0, shownCount).forEach((ch, i) => frag.appendChild(tileFor(ch, i)));
     grid.appendChild(frag);
     const empty = $("emptyMsg");
     if (!visible.length) {
