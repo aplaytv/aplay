@@ -92,9 +92,91 @@ function pushRecent(recent, name, max) {
   return [name].concat(recent.filter(n => n !== name)).slice(0, max || 30);
 }
 
+/* ---------- TV / remote logic (pure, tested in Node) ---------- */
+/* Smart TVs that cannot install APKs (Samsung Tizen, LG webOS, etc.) use
+   this website with a remote. ?tv=1 forces TV mode, ?tv=0 forces normal. */
+function isTvUserAgent(ua, search) {
+  const q = search || "";
+  if (/[?&]tv=1\b/.test(q)) return true;
+  if (/[?&]tv=0\b/.test(q)) return false;
+  return /tizen|web0s|webos|smarttv|smart-tv|hbbtv|android tv|google ?tv|bravia|viera|netcast|roku|fire ?tv|crkey/i
+    .test(ua || "");
+}
+
+/* Map keyboard / remote keys to actions. Covers standard keys plus
+   Samsung Tizen (Back 10009, ChannelUp 427, ChannelDown 428,
+   MediaPlay 415, MediaPause 19, MediaPlayPause 10252, MediaStop 413) and
+   LG webOS (Back 461, ChannelUp 33, ChannelDown 34). */
+function keyAction(key, keyCode) {
+  const k = key || "";
+  if (k === "ArrowLeft" || keyCode === 37) return "left";
+  if (k === "ArrowRight" || keyCode === 39) return "right";
+  if (k === "ArrowUp" || keyCode === 38) return "up";
+  if (k === "ArrowDown" || keyCode === 40) return "down";
+  if (k === "Enter" || k === "OK" || keyCode === 13) return "ok";
+  if (k === "Escape" || k === "Backspace" || k === "BrowserBack" ||
+      k === "GoBack" || keyCode === 10009 || keyCode === 461 ||
+      keyCode === 27 || keyCode === 8 || keyCode === 4) return "back";
+  if (k === "ChannelUp" || k === "PageUp" || keyCode === 427 || keyCode === 33)
+    return "channel-up";
+  if (k === "ChannelDown" || k === "PageDown" || keyCode === 428 || keyCode === 34)
+    return "channel-down";
+  if (k === "MediaPlayPause" || keyCode === 179 || keyCode === 10252)
+    return "play-pause";
+  if (k === "MediaPlay" || keyCode === 415) return "play";
+  if (k === "MediaPause" || keyCode === 19) return "pause";
+  if (k === "MediaStop" || keyCode === 413) return "stop";
+  return null;
+}
+
+/* Spatial focus: given rects [{x,y,w,h}], current index and direction,
+   return the best next index or -1. Candidates must lie in that direction;
+   score favours alignment on the cross axis so rows/columns feel natural. */
+function spatialNext(rects, current, direction) {
+  if (!rects.length || current < 0 || current >= rects.length) return -1;
+  const c = rects[current];
+  const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+  let best = -1, bestScore = Infinity;
+  for (let i = 0; i < rects.length; i++) {
+    if (i === current) continue;
+    const r = rects[i];
+    const rx = r.x + r.w / 2, ry = r.y + r.h / 2;
+    const dx = rx - cx, dy = ry - cy;
+    let primary, cross;
+    if (direction === "right") { if (dx <= 4) continue; primary = dx; cross = Math.abs(dy); }
+    else if (direction === "left") { if (dx >= -4) continue; primary = -dx; cross = Math.abs(dy); }
+    else if (direction === "down") { if (dy <= 4) continue; primary = dy; cross = Math.abs(dx); }
+    else if (direction === "up") { if (dy >= -4) continue; primary = -dy; cross = Math.abs(dx); }
+    else return -1;
+    const score = primary + cross * 2.5;
+    if (score < bestScore) { bestScore = score; best = i; }
+  }
+  return best;
+}
+
+/* Back key behaviour: leave fullscreen first, then go to the grid,
+   then to the category rail, then let the TV/browser handle it. */
+function backAction(state) {
+  if (state.fullscreen) return "exit-fullscreen";
+  if (state.zone === "search" || state.zone === "controls" ||
+      state.zone === "error" || state.zone === "more") return "focus-grid";
+  if (state.zone === "grid") return "focus-rail";
+  return "none";
+}
+
+/* TV browsers (Samsung/LG) play HLS natively and often more reliably than
+   MSE/hls.js, so prefer native on TV when available. */
+function choosePlaybackEngine(opts) {
+  if (opts.isTv && opts.nativeHls) return "native";
+  if (opts.hlsSupported) return "hlsjs";
+  if (opts.nativeHls) return "native";
+  return "none";
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { CONFIG, CATEGORIES, filterChannels, categoryCounts,
-    orderedUrls, isBanglaTrack, toggleFavourite, pushRecent, decodeData };
+    orderedUrls, isBanglaTrack, toggleFavourite, pushRecent, decodeData,
+    isTvUserAgent, keyAction, spatialNext, backAction, choosePlaybackEngine };
 }
 
 /* ---------- browser app ---------- */
@@ -117,6 +199,70 @@ if (typeof document !== "undefined") {
   const saveFavourites = () => localStorage.setItem("aplay-favourites", JSON.stringify([...favourites]));
   const saveRecent = () => localStorage.setItem("aplay-recent", JSON.stringify(recent));
 
+  /* TV mode: bigger layout + remote focus. ?tv=1 forces it on. */
+  const isTv = isTvUserAgent(navigator.userAgent, location.search);
+  if (isTv) document.documentElement.classList.add("tv");
+  let engine = "none";       // "hlsjs" | "native" | "none"
+
+  /* ---------- remote / D-pad focus ---------- */
+  const FOCUSABLE = ".cat-btn, #apkBtn, #telegramBtn, #search, " +
+    ".controls button, .controls select, .err-actions button, .tile, #moreBtn";
+  function focusables() {
+    return [...document.querySelectorAll(FOCUSABLE)].filter(el =>
+      !el.hidden && el.offsetParent !== null &&
+      getComputedStyle(el).visibility !== "hidden");
+  }
+  function focusEl(el) {
+    if (!el) return false;
+    try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    if (el.scrollIntoView) {
+      try { el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" }); }
+      catch (e) { el.scrollIntoView(); }
+    }
+    return document.activeElement === el;
+  }
+  function zoneOf(el) {
+    if (!el) return "none";
+    if (el.id === "search") return "search";
+    if (el.classList && el.classList.contains("tile")) return "grid";
+    if (el.id === "moreBtn") return "more";
+    if (el.closest && el.closest(".err-actions")) return "error";
+    if (el.closest && el.closest(".controls")) return "controls";
+    if (el.closest && el.closest(".rail")) return "rail";
+    return "none";
+  }
+  function moveFocus(direction) {
+    const els = focusables();
+    if (!els.length) return false;
+    const i = els.indexOf(document.activeElement);
+    if (i < 0) return focusEl(els[0]);
+    const rects = els.map(el => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left, y: r.top, w: r.width, h: r.height };
+    });
+    const next = spatialNext(rects, i, direction);
+    return next >= 0 ? focusEl(els[next]) : false;
+  }
+  function focusFirstTile() {
+    return focusEl(grid.querySelector(".tile")) || focusEl($("moreBtn")) ||
+      focusEl(document.querySelector(".cat-btn.active"));
+  }
+  function focusRail() {
+    return focusEl(document.querySelector(".cat-btn.active")) ||
+      focusEl(document.querySelector(".cat-btn"));
+  }
+  /* After re-rendering (category change, play, search) the focused node is
+     replaced; put focus back somewhere sensible so the remote never dies. */
+  function restoreFocus(preferred) {
+    if (!isTv) return;
+    const a = document.activeElement;
+    if (a && a !== document.body && document.contains(a) &&
+        a.offsetParent !== null) return;
+    if (preferred === "rail") { if (focusRail()) return; }
+    if (preferred === "grid") { if (focusFirstTile()) return; }
+    if (!focusRail()) focusFirstTile();
+  }
+
   /* download / telegram buttons */
   if (CONFIG.apkUrl) { $("apkBtn").href = CONFIG.apkUrl; }
   else { $("apkBtn").hidden = true; $("apkNote").hidden = false; }
@@ -133,7 +279,11 @@ if (typeof document !== "undefined") {
       b.innerHTML = "<span></span><span class='cat-count'></span>";
       b.firstChild.textContent = cat;
       b.lastChild.textContent = counts[cat];
-      b.addEventListener("click", () => { category = cat; shownCount = PAGE_SIZE; renderAll(); });
+      b.addEventListener("click", ev => {
+        category = cat; shownCount = PAGE_SIZE; renderAll();
+        if (isTv && ev.detail === 0) focusFirstTile();  /* remote OK */
+        else restoreFocus("rail");
+      });
       nav.appendChild(b);
     }
     $("countLabel").textContent = channels.length ? channels.length.toLocaleString("en-US") + " channels" : "";
@@ -150,6 +300,7 @@ if (typeof document !== "undefined") {
     star.type = "button";
     const isFav = favourites.has(channelKey(ch));
     star.className = "star" + (isFav ? " on" : "");
+    star.tabIndex = -1;   /* mouse/touch only; remote uses Favourite button */
     star.textContent = isFav ? "★" : "☆";
     star.title = "Favourites";
     star.addEventListener("click", ev => {
@@ -176,9 +327,6 @@ if (typeof document !== "undefined") {
     tile.appendChild(name);
 
     tile.addEventListener("click", () => play(ch, visible));
-    tile.addEventListener("keydown", ev => {
-      if (ev.key === "Enter") { ev.preventDefault(); play(ch, visible); }
-    });
     return tile;
   }
 
@@ -206,7 +354,10 @@ if (typeof document !== "undefined") {
   function setError(show, text) {
     $("stageError").hidden = !show;
     if (text) $("errText").textContent = text;
-    if (show) $("stageEmpty").hidden = true;
+    if (show) {
+      $("stageEmpty").hidden = true;
+      if (isTv) focusEl($("retryBtn"));
+    }
   }
 
   function destroyHls() { if (hls) { hls.destroy(); hls = null; } }
@@ -226,7 +377,12 @@ if (typeof document !== "undefined") {
     userPickedAudio = false;
     $("audioWrap").hidden = true;
 
-    if (window.Hls && Hls.isSupported()) {
+    engine = choosePlaybackEngine({
+      isTv,
+      hlsSupported: !!(window.Hls && Hls.isSupported()),
+      nativeHls: !!video.canPlayType("application/vnd.apple.mpegurl")
+    });
+    if (engine === "hlsjs") {
       hls = new Hls({ enableWorker: true });
       hls.loadSource(url);
       hls.attachMedia(video);
@@ -240,8 +396,8 @@ if (typeof document !== "undefined") {
           hls.recoverMediaError();
         } else { urlIndex++; tryUrl(); }
       });
-    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = url;               /* Safari native HLS */
+    } else if (engine === "native") {
+      video.src = url;               /* Samsung/LG/Safari native HLS */
       video.play().catch(() => {});
     } else {
       setError(true, "The video player failed to load. Check your internet connection and reload the page.");
@@ -282,6 +438,7 @@ if (typeof document !== "undefined") {
     renderGrid(); renderCategories();
     tryUrl();
     $("playerWrap").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (isTv) focusEl($("fsBtn"));   /* OK = full screen, arrows = controls */
   }
 
   function step(delta) {
@@ -307,39 +464,97 @@ if (typeof document !== "undefined") {
     saveFavourites(); updateFavButton(); renderAll();
   });
   $("fsBtn").addEventListener("click", toggleFullscreen);
-  $("moreBtn").addEventListener("click", () => { shownCount += PAGE_SIZE; renderGrid(); });
+  $("moreBtn").addEventListener("click", () => {
+    const before = grid.querySelectorAll(".tile").length;
+    shownCount += PAGE_SIZE; renderGrid();
+    if (isTv) {
+      const tiles = grid.querySelectorAll(".tile");
+      focusEl(tiles[Math.min(before, tiles.length - 1)] || $("moreBtn"));
+    }
+  });
   searchBox.addEventListener("input", () => { shownCount = PAGE_SIZE; renderGrid(); });
 
   function togglePlay() {
     if (!current) return;
     if (video.paused) video.play().catch(() => {}); else video.pause();
   }
+  function isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function exitFullscreen() {
+    if (document.exitFullscreen) document.exitFullscreen();
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+  }
   function toggleFullscreen() {
     const stage = $("stage");
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (stage.requestFullscreen) stage.requestFullscreen();
+    if (isFullscreen()) { exitFullscreen(); return; }
+    const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+    if (req) { const p = req.call(stage); if (p && p.catch) p.catch(() => {}); }
+    else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
   }
   video.addEventListener("play", () => { $("playBtn").textContent = "Pause"; });
   video.addEventListener("pause", () => { $("playBtn").textContent = "Play"; });
   video.addEventListener("error", () => {
-    if (current && !window.Hls) { urlIndex++; tryUrl(); }
+    if (current && engine === "native") { urlIndex++; tryUrl(); }
   });
 
   document.addEventListener("keydown", ev => {
-    const tag = (document.activeElement || {}).tagName;
-    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
-    if (ev.code === "Space") { ev.preventDefault(); togglePlay(); }
-    else if (ev.key === "f" || ev.key === "F") toggleFullscreen();
-    else if (ev.key.startsWith("Arrow")) {
-      const tiles = [...grid.querySelectorAll(".tile")];
-      const i = tiles.indexOf(document.activeElement);
-      if (i < 0) return;
-      ev.preventDefault();
-      const cols = Math.max(1, Math.round(grid.clientWidth / (tiles[0].clientWidth + 12)));
-      const delta = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[ev.key];
-      const target = tiles[Math.min(tiles.length - 1, Math.max(0, i + delta))];
-      if (target) target.focus();
+    const action = keyAction(ev.key, ev.keyCode || ev.which);
+    const active = document.activeElement;
+    const tag = (active || {}).tagName;
+
+    /* Media / channel keys work everywhere, even in fullscreen. */
+    if (action === "channel-up") { ev.preventDefault(); step(1); return; }
+    if (action === "channel-down") { ev.preventDefault(); step(-1); return; }
+    if (action === "play-pause") { ev.preventDefault(); togglePlay(); return; }
+    if (action === "play") { ev.preventDefault(); if (current) video.play().catch(() => {}); return; }
+    if (action === "pause" || action === "stop") { ev.preventDefault(); video.pause(); return; }
+
+    if (action === "back") {
+      const what = backAction({ fullscreen: isFullscreen(), zone: zoneOf(active) });
+      if (what === "exit-fullscreen") { ev.preventDefault(); exitFullscreen(); }
+      else if (what === "focus-grid") { ev.preventDefault(); if (active.blur) active.blur(); focusFirstTile(); }
+      else if (what === "focus-rail") { ev.preventDefault(); focusRail(); }
+      /* "none": let the TV/browser handle Back (leave the site) */
+      return;
     }
+
+    /* Search box: Left/Right edit text; Up/Down/Enter leave the box. */
+    if (tag === "INPUT" || tag === "TEXTAREA") {
+      if (action === "down" || action === "ok") { ev.preventDefault(); focusFirstTile(); }
+      else if (action === "up") { ev.preventDefault(); focusRail(); }
+      return;
+    }
+    /* Audio select: keep native dropdown behaviour. */
+    if (tag === "SELECT") return;
+
+    if (action === "left" || action === "right" ||
+        action === "up" || action === "down") {
+      ev.preventDefault();
+      moveFocus(action);
+      return;
+    }
+    if (action === "ok") {
+      if (active && active.classList && active.classList.contains("tile")) {
+        ev.preventDefault();
+        active.click();
+      }
+      /* buttons/links activate natively on Enter */
+      return;
+    }
+    if (ev.code === "Space" && tag !== "BUTTON" && tag !== "A") {
+      ev.preventDefault(); togglePlay();
+    }
+    else if ((ev.key === "f" || ev.key === "F") &&
+             !(active && active.classList && active.classList.contains("tile"))) {
+      toggleFullscreen();
+    }
+  });
+
+  /* If focus is ever lost on TV (re-render, error box closing), recover it. */
+  document.addEventListener("focusout", () => {
+    if (!isTv) return;
+    setTimeout(() => restoreFocus("grid"), 0);
   });
 
   /* ---------- load data ---------- */
@@ -351,11 +566,13 @@ if (typeof document !== "undefined") {
       channels = Array.isArray(data) ? data : (data.channels || []);
       category = favourites.size ? "Favourites" : "Bangla";
       renderAll();
+      if (isTv) focusRail();   /* remote starts on the active category */
     })
     .catch(() => {
       $("emptyMsg").hidden = false;
       $("emptyMsg").textContent =
         "The channel list failed to load. Opening from a file can block the list — it works on the website (GitHub Pages).";
+      if (isTv) focusEl(searchBox);
     });
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

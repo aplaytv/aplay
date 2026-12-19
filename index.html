@@ -10,6 +10,18 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
+<script>
+/* TV mode before first paint (app.js re-checks with the same rule).
+   ?tv=1 forces TV layout, ?tv=0 forces normal layout. */
+(function () {
+  var q = location.search;
+  var tv = /[?&]tv=1\b/.test(q) ||
+    (!/[?&]tv=0\b/.test(q) &&
+     /tizen|web0s|webos|smarttv|smart-tv|hbbtv|android tv|google ?tv|bravia|viera|netcast|roku|fire ?tv|crkey/i
+       .test(navigator.userAgent));
+  if (tv) document.documentElement.className += " tv";
+})();
+</script>
 </head>
 <body>
 <div class="layout">
@@ -24,7 +36,7 @@
     <nav id="categories" aria-label="Categories"></nav>
     <div class="rail-foot">
       <a id="apkBtn" class="apk-btn" href="#" download>Download Android app</a>
-      <a id="telegramBtn" class="tg-btn" href="#" target="_blank" rel="noopener" hidden>Telegram channel</a>
+      <a id="telegramBtn" class="tg-btn" href="#" target="_blank" rel="noopener" hidden>Contact (Telegram)</a>
       <p id="apkNote" class="apk-note" hidden>Android app coming soon.</p>
       <div class="install-guide">
         <p class="install-guide-title">How to install</p>
@@ -87,6 +99,7 @@
     </section>
 
     <footer class="foot">
+      <p class="tv-hint">Remote: arrow keys move, OK plays, Back goes back, Channel +/- changes channel.</p>
       <p>Some channels may not play in the browser because of link permissions (CORS) or http links. Those work in the Android app.</p>
     </footer>
   </main>
