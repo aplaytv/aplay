@@ -2,7 +2,7 @@
    Shell files are network-first so a new version reaches visitors on the
    next load instead of being trapped behind the old cache; the cache is
    only an offline fallback. */
-const CACHE = "aplay-shell-v7";
+const CACHE = "aplay-shell-v8";
 const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.json",
   "icons/icon-192.png", "icons/icon-512.png"];
 

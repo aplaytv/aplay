@@ -43,7 +43,7 @@ button { cursor: pointer; }
 .menu-btn:hover { border-color: var(--muted); }
 .tile .star svg, #favBtn svg { vertical-align: -3px; }
 .brand img { border-radius: 4px; }
-.brand-name { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.brand-name { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.1; }
 #categories { display: flex; flex-direction: column; gap: 2px; }
 .cat-btn {
   display: flex; justify-content: space-between; align-items: center;
@@ -120,7 +120,7 @@ button { cursor: pointer; }
 }
 
 /* Grid */
-.grid-section h1 { font-size: 22px; margin: 0 0 14px; }
+.grid-section h2 { font-size: 22px; margin: 0 0 14px; }
 .grid {
   display: grid; gap: 12px;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -157,7 +157,7 @@ button { cursor: pointer; }
 /* ---------- TV mode (Samsung/LG/smart TV browsers, ?tv=1) ---------- */
 html.tv body { font-size: 20px; }
 html.tv .rail { width: 300px; flex-basis: 300px; padding: 26px 20px; }
-html.tv .brand-name { font-size: 28px; }
+html.tv .brand-name { margin: 0; font-size: 28px; }
 html.tv .cat-btn { font-size: 21px; padding: 15px 16px; border-radius: 4px; }
 html.tv .cat-count { font-size: 16px; }
 html.tv .main { max-width: none; padding: 26px 40px 40px; }
@@ -169,7 +169,7 @@ html.tv .now-cat { font-size: 17px; }
 html.tv .controls button, html.tv .err-actions button, html.tv .more-btn {
   font-size: 19px; padding: 13px 22px; border-radius: 4px;
 }
-html.tv .grid-section h1 { font-size: 28px; }
+html.tv .grid-section h2 { font-size: 28px; }
 html.tv .grid { grid-template-columns: repeat(5, 1fr); gap: 16px; }
 html.tv .tile { min-height: 156px; padding: 18px 12px 14px; border-radius: 4px; }
 html.tv .tile .logo-box { width: 104px; height: 70px; font-size: 32px; }
